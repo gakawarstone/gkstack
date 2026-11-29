@@ -3,7 +3,43 @@
 A personal collection of agent skills. Each directory in `skills/` contains a
 `SKILL.md` and any files needed by that skill.
 
-## Install
+## Install with Home Manager
+
+Add `gkstack` to the inputs of your configuration flake. Use the local checkout
+with `path:/absolute/path/to/gkstack`, or use `github:gakawarstone/gkstack` once
+the flake is on GitHub.
+
+```nix
+inputs.gkstack.url = "path:/absolute/path/to/gkstack";
+```
+
+Include `gkstack` in your flake's `outputs` arguments and add the following entries
+to the Home Manager `modules` list. On NixOS with integrated Home Manager, add them
+to `home-manager.sharedModules` or to an individual user's `imports`.
+
+```nix
+gkstack.homeManagerModules.default
+{
+  programs.gkstack = {
+    enable = true;
+    skills = [ "unslop" "grilling" ];
+  };
+}
+```
+
+Omit `skills` to install just `unslop`. Listing a skill installs it with its
+existing invocation policy. For example, `grilling` still requires an explicit
+call in Codex.
+
+When switching installers, remove entries for the selected skills from any old
+Home Manager module. Move any local copies or unmanaged links for those names out
+of `~/.agents/skills` before activating the new configuration.
+
+For a Git input, run `nix flake update gkstack` from your configuration's checkout
+to update the pin. Activate with `home-manager switch --flake .` for standalone
+Home Manager or `sudo nixos-rebuild switch --flake .` for NixOS integration.
+
+## Install with Make
 
 Clone this repository into a permanent location and run:
 
@@ -21,7 +57,7 @@ existing installation, inspect and move the conflicting entries yourself, then
 run `make install` again. Run `SKILLS_DIR=/path/to/skills make install` to use a
 different destination.
 
-## Update
+## Update with Make
 
 ```sh
 make update
@@ -34,10 +70,18 @@ original repositories or remove links for skills removed from this checkout.
 
 ## Skills
 
-- `grilling`: explore a decision through structured questions.
-- `to-tasks`: turn an approved plan into dependency-aware tasks.
-- `wizard`: create interactive shell wizards for manual procedures.
-- `unslop`: edit text to remove common AI-writing patterns.
-- `typst`: guidance for Typst documents and packages.
+Skills have two invocation modes:
+
+- **Automatic**: `unslop` is available for automatic selection; its description
+  asks the agent to apply it when writing.
+- **Explicit in Codex**: `grilling`, `to-tasks`, `typst`, and `wizard` are used
+  when invoked by name, for example as `$to-tasks`.
+
+Automatic selection makes a skill available; it does not guarantee that the
+full instructions are always loaded or applied on every turn. In Codex, set
+`policy.allow_implicit_invocation: false` in `agents/openai.yaml` for an explicit
+skill. Other agents may interpret this policy differently. All five skills are
+installed by `make install`; explicit invocation and leaving a skill uninstalled
+are different things.
 
 See [THIRD_PARTY.md](THIRD_PARTY.md) for provenance information.
