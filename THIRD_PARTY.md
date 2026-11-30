@@ -1,15 +1,14 @@
 # Third-party material
 
-The installed `typst` skill was recorded in the local skill lock as originating
-from [lucifer1004/claude-skill-typst](https://github.com/lucifer1004/claude-skill-typst).
-The copy in this repository comes from the existing dotfiles checkout and may
-include local changes. Its existing license is retained in `skills/typst/LICENSE`.
-
-`grilling` is based on [Matt Pocock's skills](https://github.com/mattpocock/skills).
-`unslop` is based on Poteto's pstack; a standalone mirror is available at
-[backnotprop/pstack](https://github.com/backnotprop/pstack). Both were copied
-from local installations and may include local changes. Their license terms
-have not yet been verified.
+- `grilling` comes from [Matt Pocock's skills at `7739eae`](https://github.com/mattpocock/skills/tree/7739eaed7f8f3915437a8def198a6d0d7206dbc7/skills/productivity/grilling).
+  The [MIT license](skills/grilling/LICENSE) and the local Codex policy are
+  included.
+- `unslop` comes from [Poteto's pstack at `2f87c85`](https://github.com/cursor/plugins/tree/2f87c854fe3e2fcda44ca86b46ede35aad3c46b7/pstack/skills/unslop).
+  The [MIT license](skills/unslop/LICENSE) is included. The frontmatter and Codex
+  policy allow this copy to run automatically.
+- `typst` comes from [lucifer1004/claude-skill-typst at `ae76890`](https://github.com/lucifer1004/claude-skill-typst/tree/ae7689066598881ee8e5d1309999bb92fcdeca9c/skills/typst).
+  The [MIT license](skills/typst/LICENSE) is included. The install also includes
+  the previous local guidance for older Typst versions.
 
 The remaining skills were copied from local installations. Their original
 authorship and licensing have not yet been established.

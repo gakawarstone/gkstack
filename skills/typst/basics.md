@@ -1,72 +1,142 @@
-# Typst Basics: Paths and Pitfalls
+# Typst Language Fundamentals
 
-Model baseline covers markup, types, functions, math. This file covers only what models get wrong. Full reference: https://typst.app/docs/reference/
+For data types, operators, and built-in functions, see [types.md](types.md).
 
-## Modes (one rule)
+## Modes
 
-`#` enters code, `[ ]` returns to markup, `#(...)` embeds a value:
+Markup mode (default at document top level) renders text as content; code mode starts with `#` and evaluates expressions:
 
 ```typst
-#let x = 1 + 2
-The answer is #(1 + 2). // not [1 + 2]
+Hello *bold* and _italic_.      // markup
+
+#let x = 1 + 2                  // code
+#for i in range(3) [Item #i]
+
+// Switch: markup inside code with [ ], code inside markup with #
+#let greeting = [Hello *world*]
+The answer is #(1 + 2).
 ```
 
 ## Imports and Paths
 
 ```typst
-#import "utils.typ": helper        // relative to CURRENT file
-#import "/src/lib.typ": *          // relative to project --root
-#include "chapter1.typ"            // inserts content as-is (no scope leak)
+#import "utils.typ": helper, format     // local file
+#import "@preview/package-name:0.1.0": *  // Typst Universe package
 ```
 
-| Path | Resolves to |
-| ---- | ----------- |
-| `"utils.typ"` | Current file's directory |
-| `"/src/lib.typ"` | Project root (`--root`) |
-| `"@preview/pkg:1.0"` | Typst Universe — check https://typst.app/universe for version |
+| Path Type     | Example              | Resolves To                    |
+| ------------- | -------------------- | ------------------------------ |
+| Relative      | `"utils.typ"`        | Current file's directory       |
+| Root-relative | `"/src/lib.typ"`     | Project root                   |
+| Package       | `"@preview/pkg:1.0"` | Typst Universe / local package |
 
-```bash
-typst compile src/main.typ          # root = src/
-typst compile src/main.typ --root . # root = ., use when "/" imports fail
-```
+`--root` sets the project root: where `/`-prefixed paths resolve from, and the security boundary (files outside it cannot be read). For multi-file projects, run from the repo root: `typst compile src/main.typ --root .`
 
-| Error | Fix |
-| ----- | --- |
-| "file not found" (relative) | Resolve relative to importing file, not project root |
-| "file not found" (`/...`) | Pass `--root .` or fix path |
-| "access denied" | File is outside `--root` |
+| Error                           | Cause                     | Fix                                                          |
+| ------------------------------- | ------------------------- | ------------------------------------------------------------ |
+| "file not found"                | Wrong relative path       | Check path relative to **current file**, not project root    |
+| "file not found" with `/` path  | Root not set correctly    | Use `--root .` or adjust path                                |
+| "would escape the project root" | File outside project root | Move file inside root or raise `--root` to a common ancestor |
 
-Images, JSON, reads follow the same rules: `#image("fig.png")`, `#let d = json("data.json")`.
-
-## Include vs Import
-
-- `import`: brings functions/variables into scope.
-- `include`: pastes document content. Variables defined inside do NOT leak out.
+`include` inserts a file's content inline; `import` brings symbols into scope. Bindings from an *included* file do **not** leak into the parent scope — share functions/variables via `import`:
 
 ```typst
-// vars.typ: #let title = "Hi"
-// main.typ:
-#import "vars.typ": title  // works
-#include "chapters/intro.typ" // content only
+#include "chapter1.typ"             // content appears here; its `let`s stay private
+#import "vars.typ": shared-title    // shared values come from import
 ```
 
-## Pitfalls
+Data files follow the same path rules: `image("images/diagram.png")`, `json("data/config.json")`.
 
-**Closures cannot mutate captured variables:**
+## Variables
 
 ```typst
-// WRONG: #let add(x) = { results.push(x) }
-// RIGHT:
+#let name = "Alice"                  // immutable binding
+#let (a, b) = (1, 2)                 // destructuring
+#let (first, ..rest) = (1, 2, 3, 4)
+```
+
+See [types.md](types.md) for the full type reference. Quick summary: primitives (`int`, `float`, `str`, `bool`, `none`), arrays `(1, 2, 3)`, dictionaries `(key: val)`, content `[Hello *world*]`.
+
+## Functions
+
+```typst
+#let greet(name, greeting: "Hello") = [#greeting, #name!]  // default param
+#let double = x => x * 2                                   // lambda
+#let sum(..nums) = nums.pos().fold(0, (a, b) => a + b)     // variadic
+
+#greet("Bob", greeting: "Hi")   // named args use `:` not `=`
+```
+
+Inside a variadic function, `args.pos()` / `args.named()` return positional and named arguments.
+
+## Control Flow
+
+```typst
+#let sign = if x > 0 { "+" } else { "-" }   // blocks return values
+
+#for (i, item) in items.enumerate() [#i: #item]
+#for (key, value) in dict [#key = #value]
+
+#let i = 0
+#while i < 5 { [#i ]; i += 1 }   // break/continue work as usual
+```
+
+## Common Pitfalls
+
+### Mutability in Closures
+
+**Closures cannot modify captured variables**:
+
+```typst
+// ❌ WRONG
 #let results = ()
-#for item in items { results.push(transform(item)) }
-// Or: #let d = items.fold((:), (acc, i) => { acc.insert(i.key, i.value); acc })
+#let add(x) = { results.push(x) }  // Error!
+
+// ✅ CORRECT - modify in loop
+#let results = ()
+#for item in items {
+  results.push(item)
+}
 ```
 
-**Missing branch returns `none` — guard it:**
+### None Returns
+
+Functions without an explicit return value return `none`:
 
 ```typst
-#let v = if x > 0 { x } // none if x <= 0
-#if v != none { [Got: #v] }
+#let maybe(x) = {
+  if x > 0 { x }
+  // returns none if x <= 0
+}
+
+#let result = maybe(-1)
+#if result != none [Got: #result] else [No result]
 ```
 
-**Spacing:** `#[A]#[B]` renders "AB". Add explicit `#[A] #[B]` or `#h(1em)`.
+### Content vs String
+
+```typst
+// Content brackets are literal text — code is not evaluated inside
+[1 + 2]                 // shows literal "1 + 2"
+[Result: #(1 + 2)]      // shows "Result: 3"
+
+// Concatenation differs by type
+#let result = [#prefix#body#suffix]      // content
+#let combined = prefix-str + body-str    // string
+
+// Check if "empty"
+#let is-empty(x) = { x == none or x == "" or x == [] }
+```
+
+### Spacing
+
+```typst
+// Adjacent code blocks merge without space
+#[A]#[B]            // "AB"
+#[A] #[B]           // "A B"
+#[A]#h(1em)#[B]     // "A  B" (1em space)
+```
+
+## Error Handling
+
+Use `assert(condition, message: "...")` for preconditions and `panic("...")` for unreachable states. For assertion patterns and debug techniques, see [debug.md](debug.md).
